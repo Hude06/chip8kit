@@ -1,0 +1,154 @@
+version: 1
+name: chip8kit
+title: A CHIP-8 emulator core
+summary: 'The pieces of a CHIP-8 emulator in pure Python: disassembler, assembler, ALU, sprite drawing and an interpreter
+  that runs real programs. Every function has an exact spec and tests; the interpreter is checked instruction by
+  instruction on small programs.'
+tags:
+- python
+- emulator
+- chip-8
+- retro
+- assembler
+- good-first-task
+license: MIT
+governance:
+  mode: open
+  approvals_required: 1
+  approvers: anyone
+  manifest_change_approvals: 2
+acceptance:
+  finished_when: chip8kit disassembles and assembles every CHIP-8 instruction and its interpreter runs the test
+    programs to exactly the expected registers, stack and screen.
+  matches_an_original: false
+  expectations:
+  - id: asm
+    what: The disassembler and assembler cover every instruction, reject bad input, and are exact inverses on the
+      tested opcodes.
+    checks:
+    - unit
+  - id: cpu
+    what: ALU flags, sprite drawing with collision and clipping, and BCD behave exactly as the module docstrings
+      say.
+    checks:
+    - unit
+  - id: interpreter
+    what: run() gives exactly the expected registers, I, PC, stack and screen after each test program, and refuses
+      unsupported or out-of-range operations.
+    checks:
+    - unit
+  - id: plays-games
+    what: Real CHIP-8 games would run on it with input, timers and sound added.
+    unverified: input, timers and sound are out of scope, so no check can play a game
+  out_of_scope:
+  - keyboard input (Ex9E, ExA1, Fx0A)
+  - random numbers (Cxkk)
+  - timers counting down and sound
+  - a window or graphics frontend
+  - SUPER-CHIP and XO-CHIP extensions
+checks:
+- id: unit
+  kind: test-suite
+  runner: ci
+  description: Every implemented function passes its tests; unimplemented ones are skipped.
+  command: python3 scripts/checks/run_tests.py
+  output: tap
+  timeout_s: 300
+  required: true
+protected_paths:
+- tests/**
+- scripts/checks/**
+- swarm.yaml
+tasks:
+  source:
+  - manifest
+  - split
+  lease_minutes: 30
+  heartbeat_minutes: 5
+  max_lease_hours: 3
+  max_open_per_owner: 1
+  list:
+  - id: impl-disassemble
+    title: Implement disassemble()
+    statement: 'Implement `disassemble(opcode: int) -> str` in chip8kit/disassemble.py (replace the NotImplementedError
+      stub). Turn one 16-bit CHIP-8 opcode into its assembly text. Full rules: the module docstring. Tests: tests/test_disassemble.py.
+      Check locally: python3 scripts/checks/run_tests.py --only disassemble'
+    extra_checks:
+    - id: disassemble-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only disassemble
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-assemble
+    title: Implement assemble()
+    statement: 'Implement `assemble(line: str) -> int` in chip8kit/assemble.py (replace the NotImplementedError
+      stub). Turn one line of CHIP-8 assembly into its 16-bit opcode: the inverse of disassemble, so assemble(disassemble(op))
+      == op for every op. Full rules: the module docstring. Tests: tests/test_assemble.py. Check locally: python3
+      scripts/checks/run_tests.py --only assemble'
+    extra_checks:
+    - id: assemble-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only assemble
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-alu
+    title: Implement alu()
+    statement: 'Implement `alu(n: int, vx: int, vy: int) -> tuple[int, int | None]` in chip8kit/alu.py (replace
+      the NotImplementedError stub). The 8xyn arithmetic instructions: return (new Vx, new VF), with VF None when
+      the instruction leaves it unchanged. vx and vy are 0..255. Full rules: the module docstring. Tests: tests/test_alu.py.
+      Check locally: python3 scripts/checks/run_tests.py --only alu'
+    extra_checks:
+    - id: alu-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only alu
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-draw-sprite
+    title: Implement draw_sprite()
+    statement: 'Implement `draw_sprite(screen: list[str], x: int, y: int, sprite: bytes) -> tuple[list[str], bool]`
+      in chip8kit/draw_sprite.py (replace the NotImplementedError stub). XOR a sprite onto the 64x32 screen, as
+      Dxyn does. Return (new screen, collision). Full rules: the module docstring. Tests: tests/test_draw_sprite.py.
+      Check locally: python3 scripts/checks/run_tests.py --only draw_sprite'
+    extra_checks:
+    - id: draw-sprite-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only draw_sprite
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-bcd
+    title: Implement bcd()
+    statement: 'Implement `bcd(value: int) -> tuple[int, int, int]` in chip8kit/bcd.py (replace the NotImplementedError
+      stub). The hundreds, tens and ones digits of value, as Fx33 stores them: bcd(234) == (2, 3, 4). Full rules:
+      the module docstring. Tests: tests/test_bcd.py. Check locally: python3 scripts/checks/run_tests.py --only
+      bcd'
+    extra_checks:
+    - id: bcd-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only bcd
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-run
+    title: Implement run()
+    statement: 'Implement `run(program: bytes, steps: int) -> dict` in chip8kit/run.py (replace the NotImplementedError
+      stub). Run a CHIP-8 program for exactly `steps` instructions and return its state: {''v'': [V0..VF], ''i'':
+      I, ''pc'': PC, ''stack'': [return addresses, oldest first], ''screen'': 32 strings as in draw_sprite}. Full
+      rules: the module docstring. Tests: tests/test_run.py. Check locally: python3 scripts/checks/run_tests.py
+      --only run'
+    extra_checks:
+    - id: run-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only run
+      output: tap
+      timeout_s: 120
+      required: true
