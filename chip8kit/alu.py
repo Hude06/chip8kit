@@ -17,6 +17,23 @@ Raise ValueError for any other n.
 """
 
 
-def alu(*args, **kwargs):
-    # TODO(swarm task): implement alu. Signature: alu(n: int, vx: int, vy: int) -> tuple[int, int | None]
-    raise NotImplementedError("alu is not implemented yet")
+def alu(n: int, vx: int, vy: int):
+    if n == 0x0:
+        return vy, None
+    if n == 0x1:
+        return vx | vy, None
+    if n == 0x2:
+        return vx & vy, None
+    if n == 0x3:
+        return vx ^ vy, None
+    if n == 0x4:
+        return (vx + vy) & 0xFF, int(vx + vy > 0xFF)
+    if n == 0x5:
+        return (vx - vy) & 0xFF, int(vx >= vy)
+    if n == 0x6:
+        return vx >> 1, vx & 1
+    if n == 0x7:
+        return (vy - vx) & 0xFF, int(vy >= vx)
+    if n == 0xE:
+        return (vx << 1) & 0xFF, vx >> 7
+    raise ValueError(f"alu: not an 8xy0-7 or 8xyE operation, got n={n!r}")
